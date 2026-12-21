@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GLS - GalaxyLocalServer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="wallpaper-layer" class="wallpaper-layer"></div>
+  <div class="liquid-aura"></div>
+  <div id="theme-pet" class="theme-pet" aria-hidden="true"></div>
+
+  <!-- Startup Splash Screen (Clean Native Minimal) -->
+  <div id="gls-splash" class="gls-splash">
+    <div class="splash-card">
+      <svg class="splash-logo" viewBox="0 0 24 24" width="46" height="46">
+        <defs><linearGradient id="spBlade" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#82d2ff"/><stop offset="100%" stop-color="#0a73f0"/></linearGradient></defs>
+        <rect x="3" y="4" width="18" height="7" rx="2.2" fill="url(#spBlade)" stroke="rgba(255,255,255,0.75)" stroke-width="1"/>
+        <rect x="3" y="13" width="18" height="7" rx="2.2" fill="rgba(40,95,180,0.85)" stroke="rgba(255,255,255,0.45)" stroke-width="1"/>
+        <circle cx="6.8" cy="7.5" r="1.2" fill="#7df9ff"/><circle cx="10.2" cy="7.5" r="1.2" fill="#7df9ff"/>
+        <circle cx="6.8" cy="16.5" r="1.2" fill="#5ac8fa"/><circle cx="10.2" cy="16.5" r="1.2" fill="#5ac8fa"/>
+      </svg>
+      <div class="splash-title">GLS</div>
+      <div class="splash-brand-sub">GalaxyLocalServer</div>
+      <div class="splash-bar-wrap"><div class="splash-bar-fill" id="splash-bar"></div></div>
+      <div class="splash-sub" id="splash-status">Starting engine...</div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Titlebar -->
+    <header class="titlebar" data-tauri-drag-region>
+      <div class="brand" data-tauri-drag-region>
+        <span id="brand-logo-wrap" style="display:inline-flex;align-items:center">
+        <!-- Transparent Glossy Cosmic Server Stack (#3) Icon -->
+        <svg class="grass-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <defs>
+            <linearGradient id="glsBlade" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="rgba(130,210,255,0.92)"/>
+              <stop offset="100%" stop-color="rgba(10,115,240,0.82)"/>
+            </linearGradient>
+          </defs>
+          <rect x="3" y="4" width="18" height="7" rx="2.2" fill="url(#glsBlade)" stroke="rgba(255,255,255,0.65)" stroke-width="1"/>
+          <rect x="3" y="13" width="18" height="7" rx="2.2" fill="rgba(40,95,180,0.72)" stroke="rgba(255,255,255,0.45)" stroke-width="1"/>
+          <circle cx="6.8" cy="7.5" r="1.2" fill="#7df9ff"/>
+          <circle cx="10.2" cy="7.5" r="1.2" fill="#7df9ff"/>
+          <circle cx="6.8" cy="16.5" r="1.2" fill="#5ac8fa"/>
+          <circle cx="10.2" cy="16.5" r="1.2" fill="#5ac8fa"/>
+        </svg>
+        </span>
+        <span class="brand-name">GLS</span>
+        <span class="brand-tag" id="brand-tag">GalaxyLocalServer</span>
+      </div>
+
+      <div class="titlebar-right">
+        <span class="ram-pill" id="title-free-ram" title="Live PC Free RAM">RAM: --</span>
+        <button id="btn-tray" class="sound-pill" title="Hide to System Tray (Low RAM)">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          <span>Tray</span>
+        </button>
+        <button id="btn-wallpaper-quick" class="sound-pill" title="Set Static or Live Wallpaper">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          <span>Wallpaper</span>
+        </button>
+        <button id="btn-app-settings" class="sound-pill" title="App Settings & Themes">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.79 1 1.44 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Settings</span>
+        </button>
+        <button id="btn-sound" class="sound-pill" title="Toggle Click Sound">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          <span id="sound-label">Sound On</span>
+        </button>
+
+        <div class="win-controls">
+          <button id="win-min" class="win-btn" title="Minimize">
+            <svg viewBox="0 0 12 12" width="11" height="11"><line x1="2" y1="6.5" x2="10" y2="6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </button>
+          <button id="win-max" class="win-btn" title="Maximize / Restore">
+            <svg viewBox="0 0 12 12" width="11" height="11"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+          </button>
+          <button id="win-close" class="win-btn win-close" title="Close">
+            <svg viewBox="0 0 12 12" width="11" height="11"><line x1="2.5" y1="2.5" x2="9.5" y2="9.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><line x1="9.5" y1="2.5" x2="2.5" y2="9.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- SCREEN 1: LAUNCHER HOME HUB -->
+    <div class="home-hub" id="home-hub">
+      <div class="hub-header">
+        <div>
+          <h1 class="hub-title">GalaxyLocalServer</h1>
+          <p class="hub-sub">Import an existing Minecraft server, create a new one, or launch your whole network.</p>
+        </div>
+        <div class="top-actions" id="hub-network-actions">
+          <button id="btn-start-all" class="btn btn-primary btn-sm">▶ Start All Servers</button>
+          <button id="btn-stop-all" class="btn btn-glass btn-sm">■ Stop All</button>
+        </div>
+      </div>
+
+      <div id="hub-low-ram" class="low-ram-banner hidden">
+        <span>⚠️ <strong>LOW AVAILABLE RAM:</strong> Only <span id="hub-free-ram-val">0</span> GB free! Free up RAM by closing apps before creating or starting a heavy server.</span>
+      </div>
+
+      <div class="hero-cards">
+        <div class="glass-card hero-card" id="hero-import">
+          <div class="hero-icon hero-icon-silver">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </div>
+          <div class="hero-body">
+            <h2>Import Server</h2>
+            <p>Select any existing Paper, Purpur, Vanilla, or Velocity folder on your PC. All worlds, plugins, and EULA stay untouched.</p>
+          </div>
+          <button class="btn btn-glass hero-btn">Browse Folder</button>
+        </div>
+
+        <div class="glass-card hero-card hero-card-blue" id="hero-create">
+          <div class="hero-icon hero-icon-blue">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </div>
+          <div class="hero-body">
+            <h2>Create New Server</h2>
+            <p>Set up a fresh Minecraft server in seconds — choose server software, version, and RAM allocation.</p>
+          </div>
+          <button class="btn btn-primary hero-btn">+ Create New</button>
+        </div>
+      </div>
+
+      <div class="hub-section" id="hub-servers-wrap">
+        <div class="hub-sec-head">
+          <h3>Your Servers</h3>
+          <span class="muted" id="hub-server-count">0 servers</span>
+        </div>
+        <div class="hub-servers-grid" id="hub-servers-grid"></div>
+      </div>
+
+      <!-- Remote GitHub Ads / Sponsor Banner (hidden unless ads.json enabled:true) -->
+      <div class="glass-card promo-card hidden" id="hub-promo-card">
+        <div class="promo-left">
+          <span class="promo-badge" id="promo-badge">SPONSORED</span>
+          <div>
+            <div style="font-weight:700;font-size:13.5px" id="promo-title">Partner Offer</div>
+            <div class="muted" id="promo-desc" style="font-size:12px"></div>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button id="promo-cta" class="btn btn-primary btn-sm">Open</button>
+          <button id="promo-close" class="btn btn-glass btn-sm" title="Hide">✕</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN 2: SERVER MANAGEMENT WORKSPACE -->
+    <div class="workspace hidden" id="workspace">
+      <aside class="sidebar">
+        <div class="sidebar-top">
+          <button class="nav-item nav-home" id="btn-back-home">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            <span>All Servers</span>
+          </button>
+          <div class="sidebar-sep"></div>
+          <nav class="nav-list" id="nav-list">
+            <button class="nav-item active" data-page="console">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+              <span>Console</span>
+            </button>
+            <button class="nav-item" data-page="players">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              <span>Players</span>
+            </button>
+            <button class="nav-item" data-page="settings">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.79 1 1.44 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <span>Server Settings</span>
+            </button>
+            <button class="nav-item" data-page="motd">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h10"/><path d="M7 13h6"/></svg>
+              <span>Server MOTD</span>
+            </button>
+            <button class="nav-item" data-page="files">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              <span>Files</span>
+            </button>
+            <button class="nav-item" data-page="plugins">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v6"/><path d="M16 4l-4 4-4-4"/><rect x="4" y="8" width="16" height="12" rx="2"/></svg>
+              <span id="nav-plugins-label">Plugins</span>
+            </button>
+            <button class="nav-item" data-page="versions">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+              <span>Version Changer</span>
+            </button>
+            <button class="nav-item" data-page="backups">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span>Backups</span>
+            </button>
+            <button class="nav-item" data-page="worlds">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+              <span>Worlds</span>
+            </button>
+            <button class="nav-item" data-page="logs">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              <span>Logs</span>
+            </button>
+            <button class="nav-item" data-page="network">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+              <span>Network</span>
+            </button>
+          </nav>
+        </div>
+        <div class="sidebar-footer">
+          <span class="badge-chip">GLS • Liquid Glass</span>
+        </div>
+      </aside>
+
+      <main class="main-panel">
+        <div class="top-bar">
+          <div class="top-left-group">
+            <h1 class="page-title" id="page-title">Console</h1>
+            <div class="gdrop" id="drop-server">
+              <button type="button" class="gdrop-trigger">
+                <svg viewBox="0 0 24 24" width="17" height="17"><polygon points="12,2 21,6.5 12,11 3,6.5" fill="#64cf47"/><polygon points="3,6.5 12,11 12,21.5 3,17" fill="#7c5335"/><polygon points="21,6.5 12,11 12,21.5 21,17" fill="#654128"/></svg>
+                <span class="gdrop-label" id="drop-server-label">Server</span>
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <div class="gdrop-menu hidden" id="drop-server-menu"></div>
+            </div>
+          </div>
+
+          <div class="control-right">
+            <button id="btn-auto-restart" class="sound-pill" title="Auto-Restart on Crash">Auto-Restart: OFF</button>
+            <div class="status-pill stopped" id="status-pill">
+              <span class="status-dot"></span>
+              <span id="status-text">Stopped</span>
+            </div>
+            <button id="btn-start" class="icon-btn" title="Start Server">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>
+            </button>
+            <button id="btn-restart" class="icon-btn" title="Graceful Restart Server">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            </button>
+            <button id="btn-stop" class="icon-btn" title="Stop Server">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- VIEW: Console & Telemetry -->
+        <section id="view-console" class="view active">
+          <div class="dash-grid">
+            <div class="dash-top">
+              <div class="glass-card console-card">
+                <div class="console-toolbar">
+                  <div class="filter-pills">
+                    <button class="fpill active" data-filter="all">All</button>
+                    <button class="fpill" data-filter="err">Errors</button>
+                    <button class="fpill" data-filter="warn">Warnings</button>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px">
+                    <input id="console-search" class="console-search" type="text" placeholder="Filter logs..." />
+                    <button id="btn-console-copy" class="btn btn-glass btn-sm" title="Copy entire console">Copy All</button>
+                  </div>
+                </div>
+                <div id="crash-hint-banner" class="low-ram-banner hidden" style="margin-bottom:8px"></div>
+                <div class="console-output" id="console-output"></div>
+                <form class="console-input-row" id="console-form">
+                  <input id="console-input" type="text" placeholder="Type a server command..." autocomplete="off" />
+                  <button type="submit" class="btn btn-primary btn-sm">Send</button>
+                </form>
+              </div>
+
+              <div class="info-stack">
+                <div class="glass-card info-card clickable" id="card-address" title="Click to copy">
+                  <div class="info-head">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                    <span>Address</span>
+                  </div>
+                  <div class="info-val" id="val-address">localhost:25565</div>
+                </div>
+
+                <div class="glass-card info-card">
+                  <div class="info-head">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    <span>Uptime</span>
+                  </div>
+                  <div class="info-val mono" id="val-uptime">00:00:00</div>
+                </div>
+
+                <div class="glass-card info-card">
+                  <div class="info-head">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>
+                    <span>Memory</span>
+                  </div>
+                  <div class="info-val" id="val-mem-text">0.0 GB / 4.0 GB</div>
+                  <div class="mem-bar-row">
+                    <div class="mem-track"><div class="mem-fill" id="mem-bar-fill" style="width:0%"></div></div>
+                    <span class="mem-pct" id="val-mem-pct">0%</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="dash-bottom">
+              <div class="glass-card spark-card">
+                <div class="spark-head"><span class="spark-title">CPU</span><span class="spark-val" id="spark-cpu-val">0%</span></div>
+                <svg class="spark-svg" id="svg-cpu" viewBox="0 0 260 64" preserveAspectRatio="none"></svg>
+              </div>
+              <div class="glass-card spark-card">
+                <div class="spark-head"><span class="spark-title">Memory</span><span class="spark-val" id="spark-mem-val">0.0 GB <small>/ 4.0 GB</small></span></div>
+                <svg class="spark-svg" id="svg-mem" viewBox="0 0 260 64" preserveAspectRatio="none"></svg>
+              </div>
+              <div class="glass-card spark-card">
+                <div class="spark-head"><span class="spark-title">Network</span><span class="spark-val spark-net" id="spark-net-val">↓ 0 KB/s &nbsp; ↑ 0 KB/s</span></div>
+                <svg class="spark-svg" id="svg-net" viewBox="0 0 260 64" preserveAspectRatio="none"></svg>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: Live Players Panel -->
+        <section id="view-players" class="view">
+          <div class="glass-card form-card" style="flex:1;min-height:0">
+            <div class="files-head">
+              <div>
+                <h2>Live Players</h2>
+                <p class="muted" id="players-count">0 online player(s)</p>
+              </div>
+              <button id="btn-players-sync" class="btn btn-glass btn-sm">Sync /list</button>
+            </div>
+            <div id="players-list" class="mod-results"></div>
+          </div>
+        </section>
+
+        <!-- VIEW: Server Settings & Visual server.properties Editor -->
+        <section id="view-settings" class="view">
+          <div class="glass-card form-card" style="flex:1;min-height:0;overflow-y:auto">
+            <h2>Server Settings &amp; server.properties</h2>
+            <p class="muted" id="set-pc-info">Detecting PC RAM &amp; CPU...</p>
+            <div class="form-grid">
+              <label>Server Name <input id="set-name" type="text" /></label>
+              <label>Folder Path <input id="set-folder" type="text" readonly /></label>
+              <label style="grid-column:span 2">Memory Allocation: <strong id="set-ram-val">4 GB</strong>
+                <div class="ram-row">
+                  <input id="set-ram" type="range" min="1" max="10" value="4" class="glass-slider" />
+                  <button type="button" id="btn-free-ram-settings" class="btn btn-warn btn-sm">Free RAM Choose</button>
+                </div>
+              </label>
+            </div>
+            <button id="btn-save-settings" class="btn btn-primary btn-sm" style="align-self:flex-start">Save Name &amp; RAM</button>
+
+            <div class="sidebar-sep"></div>
+            <h3>Visual <code>server.properties</code> Editor</h3>
+            <div class="form-grid">
+              <label>Server Port <input id="prop-port" type="text" placeholder="25565" /></label>
+              <label>Max Players <input id="prop-max" type="text" placeholder="20" /></label>
+              <label style="grid-column:span 2">MOTD <input id="prop-motd" type="text" /></label>
+              <label>Default Gamemode
+                <div class="gdrop" id="drop-pgmode"><button type="button" class="gdrop-trigger" style="width:100%"><span class="gdrop-label" id="drop-pgmode-label">survival</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button><div class="gdrop-menu hidden" id="drop-pgmode-menu"></div></div>
+              </label>
+              <label>Difficulty
+                <div class="gdrop" id="drop-pdiff"><button type="button" class="gdrop-trigger" style="width:100%"><span class="gdrop-label" id="drop-pdiff-label">easy</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button><div class="gdrop-menu hidden" id="drop-pdiff-menu"></div></div>
+              </label>
+            </div>
+            <div class="toggle-row">
+              <label class="toggle-chip"><input type="checkbox" id="prop-online" /><span>Online Mode (Premium Auth)</span></label>
+              <label class="toggle-chip"><input type="checkbox" id="prop-pvp" /><span>PvP Enabled</span></label>
+              <label class="toggle-chip"><input type="checkbox" id="prop-whitelist" /><span>Whitelist Enabled</span></label>
+            </div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <input id="wl-add-input" type="text" placeholder="Add player to whitelist..." style="flex:1;min-width:180px" />
+                <button id="btn-wl-add" type="button" class="btn btn-glass btn-sm">+ Whitelist</button>
+              </div>
+              <div id="wl-list" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+              <div style="border-top:1px solid var(--border);margin-top:4px;padding-top:12px;display:flex;flex-direction:column;gap:8px">
+                <div style="font-size:13px;font-weight:700;color:var(--text)">Server Resource Pack</div>
+                <div class="form-grid">
+                  <div class="field"><label>Resource Pack URL (.zip)</label><input id="prop-rp-url" type="text" placeholder="https://example.com/pack.zip" /></div>
+                  <div class="field"><label>SHA-1 Hash (Optional)</label><div style="display:flex;gap:6px"><input id="prop-rp-sha1" type="text" placeholder="40-char SHA-1" style="flex:1" /><button id="btn-compute-sha1" type="button" class="btn btn-glass btn-sm">Calc SHA-1</button></div></div>
+                </div>
+                <label class="toggle-chip" style="align-self:flex-start"><input type="checkbox" id="prop-rp-req" /><span>Require Resource Pack on Join</span></label>
+              </div>
+            <button id="btn-save-props" class="btn btn-primary btn-sm" style="align-self:flex-start">Save server.properties</button>
+            <div style="border-top:1px solid var(--border);margin-top:8px;padding-top:14px;display:flex;flex-direction:column;gap:10px">
+              <div style="font-size:13px;font-weight:700;color:var(--text)">Auto Schedules (Low-Resource Timers)</div>
+              <div class="form-grid">
+                <div class="field"><label>Auto-Backup Interval (hours, 0 = off)</label><input id="sched-backup" type="number" min="0" max="168" value="0" /></div>
+                <div class="field"><label>Auto-Restart Interval (hours, 0 = off)</label><input id="sched-restart" type="number" min="0" max="168" value="0" /></div>
+              </div>
+              <button id="btn-save-sched" class="btn btn-glass btn-sm" style="align-self:flex-start">Save Schedules</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: Files -->
+        <section id="view-files" class="view">
+          <div class="glass-card files-card">
+            <div class="files-head">
+              <div class="files-nav"><button id="btn-files-up" class="btn btn-glass btn-sm">↑ Back</button><span class="breadcrumb" id="files-path">/</span></div>
+              <div class="top-actions"><button id="btn-new-file" class="btn btn-glass btn-sm">+ File</button><button id="btn-new-folder" class="btn btn-glass btn-sm">+ Folder</button><button id="btn-files-refresh" class="btn btn-glass btn-sm">Refresh</button></div>
+            </div>
+            <div class="files-split">
+              <div class="file-list" id="file-list"></div>
+              <div class="editor-pane hidden" id="editor-pane">
+                <div class="editor-head"><span class="editor-title" id="editor-title">config.yml</span><div class="top-actions"><span class="lang-badge" id="editor-lang">YAML</span><button id="btn-editor-find-toggle" class="btn btn-glass btn-sm" title="Ctrl+F">Find</button><button id="btn-editor-save" class="btn btn-primary btn-sm">Save</button><button id="btn-editor-close" class="btn btn-glass btn-sm">Close</button></div></div>
+                <div class="find-bar hidden" id="editor-find-bar">
+                  <input id="find-input" type="text" placeholder="Find (Ctrl+F)..." />
+                  <input id="replace-input" type="text" placeholder="Replace with..." />
+                  <button id="btn-find-next" class="btn btn-glass btn-sm">Next</button>
+                  <button id="btn-replace-one" class="btn btn-glass btn-sm">Replace</button>
+                  <button id="btn-replace-all" class="btn btn-glass btn-sm">All</button>
+                  <span id="find-count" class="muted" style="font-size:11px;min-width:46px;text-align:center"></span>
+                  <button id="btn-find-close" class="btn btn-glass btn-sm">✕</button>
+                </div>
+                <div class="code-editor-wrap"><div class="line-gutter" id="line-gutter">1</div><div class="code-stage"><pre class="code-highlight" id="code-highlight" aria-hidden="true"></pre><textarea id="editor-textarea" spellcheck="false" wrap="off"></textarea></div></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: Plugins & Mods Manager -->
+        <section id="view-plugins" class="view">
+          <div class="glass-card form-card" style="flex:1;min-height:0">
+            <div class="files-head">
+              <div><h2 id="plugins-heading">Plugins Manager</h2><p class="muted" id="installed-count">Checking installed plugins...</p></div>
+              <div class="top-actions">
+                <button id="btn-show-installed" class="btn btn-glass btn-sm">Installed List</button>
+                <button id="btn-import-jar" class="btn btn-glass btn-sm">Import .jar</button>
+                <button id="btn-open-bin-plugins" class="btn btn-glass btn-sm" title="Open Bin folder">Bin</button>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <span class="muted" style="font-size:12px">1-Click Starter Packs:</span>
+              <button type="button" id="btn-pack-smp" class="btn btn-glass btn-sm">⚡ SMP Pack</button>
+              <button type="button" id="btn-pack-voice" class="btn btn-glass btn-sm">🎙️ Voice Chat</button>
+              <button type="button" id="btn-pack-lag" class="btn btn-glass btn-sm">🚀 Anti-Lag (Spark + Chunky)</button>
+            </div>
+            <form id="mod-search-form" class="console-input-row" style="margin-top:0">
+              <input id="mod-query" type="text" placeholder="Search Modrinth plugins (e.g. LuckPerms, EssentialsX, ViaVersion)..." />
+              <button type="submit" class="btn btn-primary btn-sm">Search</button>
+            </form>
+            <div id="mod-results" class="mod-results"></div>
+          </div>
+        </section>
+
+        <!-- VIEW: Version Changer -->
+        <section id="view-versions" class="view">
+          <div class="glass-card form-card">
+            <h2>Version Changer</h2>
+            <p class="muted" id="ver-current">Current: -</p>
+            <div class="form-grid">
+              <label>Target Paper Version
+                <div class="gdrop" id="drop-ver"><button type="button" class="gdrop-trigger" style="width:100%"><span class="gdrop-label" id="drop-ver-label">1.21.8</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button><div class="gdrop-menu hidden" id="drop-ver-menu"></div></div>
+              </label>
+            </div>
+            <button id="btn-install-ver" class="btn btn-primary" style="align-self:flex-start">Download &amp; Install Paper</button>
+          </div>
+        </section>
+
+        <!-- VIEW: Backups -->
+        <section id="view-backups" class="view">
+          <div class="glass-card form-card" style="flex:1;min-height:0">
+            <div class="files-head">
+              <div><h2>Local Backups</h2><p class="muted">Create &amp; restore snapshots in <code>%APPDATA%\LOCALSERVER\Backups</code>.</p></div>
+              <div class="top-actions">
+                <button id="btn-create-backup" class="btn btn-primary btn-sm">Create Backup Now</button>
+                <button id="btn-refresh-backups" class="btn btn-glass btn-sm">Refresh</button>
+              </div>
+            </div>
+            <div id="backups-list" class="mod-results"></div>
+          </div>
+        </section>
+
+        <!-- VIEW: Network -->
+        <section id="view-network" class="view">
+          <div class="glass-card form-card" style="flex:1;min-height:0">
+            <div class="files-head">
+              <div><h2>Network &amp; Public Hosting</h2><p class="muted" id="net-pc-specs">PC Specs: Detecting...</p></div>
+              <div class="top-actions" style="flex-wrap:wrap">
+                <button id="btn-tunnel-instant" class="btn btn-primary btn-sm">Start Instant IP (No Login)</button>
+                <button id="btn-tunnel-start" class="btn btn-glass btn-sm">Playit.gg</button>
+                <button id="btn-playit-inapp" class="btn btn-glass btn-sm">Playit Dashboard (Browser)</button>
+                <button id="btn-tunnel-stop" class="btn btn-glass btn-sm">Stop Tunnel</button>
+                <label class="toggle-chip" style="padding:5px 10px;font-size:12px"><input type="checkbox" id="tunnel-auto-reconnect" checked /><span>Auto-Reconnect (60m)</span></label>
+              </div>
+            </div>
+            <div class="net-cards-row">
+              <div class="glass-card net-sub-card"><span class="muted">Local Join Address</span><strong id="net-addr" style="font-size:15px">localhost:25565</strong></div>
+              <div class="glass-card net-sub-card"><span class="muted">Public Friend IP (Instant / Playit)</span><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><strong id="net-public-addr" style="font-size:14px;color:#7ac4ff">Not running</strong><span id="net-timer" class="installed-pill hidden"></span><button id="btn-copy-public" class="btn btn-glass btn-sm hidden">Copy</button><button id="btn-open-claim" class="btn btn-primary btn-sm hidden">Claim Tunnel</button></div></div>
+            </div>
+            <div class="console-output net-logs" id="tunnel-logs">Click "Start Instant IP (No Login)" to get a live Public IP immediately without any website login!</div>
+          </div>
+        </section>
+
+        <section id="view-worlds" class="view">
+          <div class="glass-card form-card" style="flex:1;min-height:0">
+            <div class="files-head">
+              <div><h2>Worlds Manager</h2><p class="muted">Upload a world folder or .zip — replaced/deleted worlds go safely to Bin.</p></div>
+              <div class="top-actions">
+                <button id="btn-world-upload" class="btn btn-primary btn-sm">+ Upload World Folder</button>
+                <button id="btn-world-import" class="btn btn-glass btn-sm">+ Import .zip</button>
+                <button id="btn-open-bin-worlds" class="btn btn-glass btn-sm" title="Open Bin folder">Bin</button>
+                <button id="btn-world-refresh" class="btn btn-glass btn-sm">Refresh</button>
+              </div>
+            </div>
+            <div class="list-box" id="worlds-list" style="flex:1;min-height:0;overflow:auto"><div class="muted" style="padding:12px">Loading worlds...</div></div>
+          </div>
+        </section>
+
+        <section id="view-logs" class="view">
+          <div class="glass-card form-card" style="flex:1;min-height:0">
+            <div class="files-head">
+              <div><h2>Logs &amp; Crash Reports</h2><p class="muted">Inspect server logs and crash reports without leaving GLS.</p></div>
+              <div class="top-actions"><button id="btn-logs-refresh" class="btn btn-glass btn-sm">Refresh</button></div>
+            </div>
+            <div class="logs-split">
+              <div class="list-box logs-sidebar" id="logs-list"><div class="muted" style="padding:12px">Loading logs...</div></div>
+              <pre class="console-output logs-viewer" id="logs-viewer">Select a log or crash report on the left to view.</pre>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-motd" class="view">
+          <div class="glass-card form-card" style="flex:1;min-height:0;overflow:auto">
+            <div class="files-head">
+              <div><h2>Server MOTD &amp; Icon Studio</h2><p class="muted">Edit MOTD with live Minecraft preview. Nothing saves until you click Save.</p></div>
+              <div class="top-actions">
+                <span class="muted" id="motd-unsaved" style="font-size:12px"></span>
+                <button id="btn-save-motd" class="btn btn-primary btn-sm">Save MOTD &amp; Icon</button>
+              </div>
+            </div>
+
+            <div class="motd-preview-box">
+              <img id="motd-preview-icon" class="motd-icon-64" alt="Server Icon" />
+              <div class="motd-preview-text">
+                <div class="motd-preview-top">
+                  <span id="motd-preview-name" style="font-weight:700;color:#fff">Minecraft Server</span>
+                  <span id="motd-preview-players" style="color:#aaa;font-size:12px">0/20</span>
+                </div>
+                <div id="motd-preview-line1" class="motd-mc-line"></div>
+                <div id="motd-preview-line2" class="motd-mc-line"></div>
+              </div>
+            </div>
+
+            <div class="motd-codes-row" id="motd-templates">
+              <span class="muted" style="font-size:11.5px;margin-right:4px">1-Click Templates:</span>
+            </div>
+
+            <div class="form-grid">
+              <label style="grid-column:span 2">MOTD Line 1 <input id="motd-line1" type="text" placeholder="Choose a template above or type Line 1..." /></label>
+              <label style="grid-column:span 2">MOTD Line 2 <input id="motd-line2" type="text" placeholder="Optional Line 2..." /></label>
+            </div>
+
+            <div class="motd-codes-row" id="motd-codes-row">
+              <span class="muted" style="font-size:11.5px;margin-right:4px">Add Color / Style:</span>
+              <button type="button" class="fpill motd-code-btn" data-code="&a" style="color:#55ff55">Green</button>
+              <button type="button" class="fpill motd-code-btn" data-code="&b" style="color:#55ffff">Aqua</button>
+              <button type="button" class="fpill motd-code-btn" data-code="&c" style="color:#ff5555">Red</button>
+              <button type="button" class="fpill motd-code-btn" data-code="&d" style="color:#ff55ff">Pink</button>
+              <button type="button" class="fpill motd-code-btn" data-code="&e" style="color:#ffff55">Yellow</button>
+              <button type="button" class="fpill motd-code-btn" data-code="&6" style="color:#ffaa00">Gold</button>
+              <button type="button" class="fpill motd-code-btn" data-code="&f" style="color:#ffffff">White</button>
+              <button type="button" class="fpill motd-code-btn" data-code="&7" style="color:#aaaaaa">Gray</button>
+              <button type="button" class="fpill motd-code-btn" data-code="&l" style="font-weight:800">Bold</button>
+              <button type="button" class="fpill motd-code-btn" data-code="&n" style="text-decoration:underline">Underline</button>
+              <button type="button" class="fpill motd-code-btn" data-code="&r">Reset</button>
+            </div>
+
+            <div style="border-top:1px solid var(--border);margin-top:6px;padding-top:14px;display:flex;flex-direction:column;gap:12px">
+              <div class="files-head">
+                <div>
+                  <h2 style="font-size:15px">ServerMOTDImage &amp; Icon (64×64)</h2>
+                  <p class="muted" id="motd-plugin-status">Install MiniMOTD for your server version or upload a custom 64×64 server icon.</p>
+                </div>
+                <div class="top-actions">
+                  <button id="btn-install-motd-plugin" class="btn btn-glass btn-sm">Install ImageMOTD Plugin</button>
+                  <button id="btn-upload-motd-img" class="btn btn-primary btn-sm">Upload Image</button>
+                  <input id="motd-file-input" type="file" accept="image/*" class="hidden" />
+                </div>
+              </div>
+              <div>
+                <div class="muted" style="font-size:12px;margin-bottom:8px">Last 5 Uploaded Icons (click to select, then Save):</div>
+                <div id="motd-history-grid" class="motd-history-grid"><span class="muted" style="font-size:12px">No previous icons yet.</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <div class="ctx-menu hidden" id="ctx-menu"></div>
+
+  <!-- Modal: Create / Import Server -->
+  <div class="modal-backdrop hidden" id="modal-backdrop">
+    <div class="glass-card modal-card" style="width:490px">
+      <h2 id="modal-title">Create New Server</h2>
+      <p class="muted" id="modal-sub">Configure your local Minecraft server.</p>
+      <div id="modal-low-ram" class="low-ram-banner hidden"></div>
+      <div class="form-grid">
+        <label style="grid-column:span 2">Server Name <input id="m-name" type="text" placeholder="Survival" /></label>
+        <label>Type<div class="gdrop" id="drop-mkind"><button type="button" class="gdrop-trigger" style="width:100%"><span class="gdrop-label" id="drop-mkind-label">Paper</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button><div class="gdrop-menu hidden" id="drop-mkind-menu"></div></div></label>
+        <label>Version<div class="gdrop" id="drop-mver"><button type="button" class="gdrop-trigger" style="width:100%"><span class="gdrop-label" id="drop-mver-label">1.21.8</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button><div class="gdrop-menu hidden" id="drop-mver-menu"></div></div></label>
+        <label style="grid-column:span 2">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span>Memory: <strong id="m-ram-val">4 GB</strong></span><span class="muted" id="m-ram-hint">Safe Max: 10 GB</span></div>
+          <div class="ram-row"><input id="m-ram" type="range" min="1" max="10" value="4" class="glass-slider" /><button type="button" id="btn-free-ram-modal" class="btn btn-warn btn-sm">Free RAM Choose</button></div>
+        </label>
+      </div>
+      <div class="modal-actions"><button id="m-cancel" class="btn btn-glass">Cancel</button><button id="m-submit" class="btn btn-primary">Confirm</button></div>
+    </div>
+  </div>
+
+  <!-- Modal: Free RAM High-Risk Warning -->
+  <div class="modal-backdrop hidden" id="ram-warn-backdrop">
+    <div class="glass-card modal-card warn-card">
+      <div class="warn-badge">⚠️ HIGH MEMORY ALLOCATION WARNING</div>
+      <h2>This Could Freeze or Crash Your PC</h2>
+      <p class="warn-text" id="ram-warn-desc"></p>
+      <div class="modal-actions"><button id="ram-warn-cancel" class="btn btn-glass">Keep Safe Limit</button><button id="ram-warn-confirm" class="btn btn-danger">I Understand, Unlock Full RAM</button></div>
+    </div>
+  </div>
+
+  <!-- Modal: Network Start/Stop All Confirmation -->
+  <div class="modal-backdrop hidden" id="net-all-backdrop">
+    <div class="glass-card modal-card warn-card" style="width:480px">
+      <div class="warn-badge" id="net-all-badge">⚡ NETWORK LAUNCH WARNING</div>
+      <h2 id="net-all-title">Start All Servers?</h2>
+      <p class="warn-text" id="net-all-desc"></p>
+      <div class="modal-actions"><button id="net-all-cancel" class="btn btn-glass">Cancel</button><button id="net-all-confirm" class="btn btn-primary">Confirm</button></div>
+    </div>
+  </div>
+
+  <!-- Modal: Wallpaper -->
+  <div class="modal-backdrop hidden" id="wp-modal-backdrop">
+    <div class="glass-card modal-card">
+      <h2>Wallpaper (Static &amp; Live)</h2>
+      <p class="muted">Choose an image (PNG, JPG, WEBP, GIF) or a live video wallpaper (MP4, WEBM).</p>
+      <div class="modal-actions" style="justify-content:flex-start;flex-wrap:wrap"><button id="wp-pick" class="btn btn-primary">Choose Image / Video</button><button id="wp-clear" class="btn btn-glass">Reset to Clear Glass</button><button id="wp-close" class="btn btn-glass" style="margin-left:auto">Done</button></div>
+    </div>
+  </div>
+
+  <!-- Modal: New File / Folder -->
+  <div class="modal-backdrop hidden" id="fs-modal-backdrop">
+    <div class="glass-card modal-card">
+      <h2 id="fs-modal-title">Create File</h2>
+      <div class="form-grid" style="grid-template-columns:1fr"><label>Name <input id="fs-modal-input" type="text" placeholder="config.yml" /></label></div>
+      <div class="modal-actions"><button id="fs-m-cancel" class="btn btn-glass">Cancel</button><button id="fs-m-submit" class="btn btn-primary">Create</button></div>
+    </div>
+  </div>
+
+  <!-- Modal: App Settings & 6 Themes -->
+  <div class="modal-backdrop hidden" id="app-settings-backdrop">
+    <div class="glass-card modal-card" style="width:620px;max-height:86vh;overflow-y:auto">
+      <div class="files-head">
+        <div><h2>App Settings &amp; Themes</h2><p class="muted">Customize GLS appearance, folders, and performance.</p></div>
+        <button id="aset-close" class="btn btn-glass btn-sm">✕</button>
+      </div>
+
+      <div style="font-size:12px;font-weight:700;color:var(--text-sub)">Choose App Theme (6 Themes)</div>
+      <div class="theme-grid" id="theme-grid">
+        <button type="button" class="theme-card" data-theme="liquid-glass"><span class="theme-swatch" style="background:linear-gradient(135deg,#1d2d44,#0A84FF)"></span><span>Liquid Glass</span></button>
+        <button type="button" class="theme-card" data-theme="minecraft"><span class="theme-swatch" style="background:linear-gradient(135deg,#2a3b24,#55ff55);border-radius:2px"></span><span>Minecraft</span></button>
+        <button type="button" class="theme-card" data-theme="cyberpunk"><span class="theme-swatch" style="background:linear-gradient(135deg,#00f5d4,#ff2a85)"></span><span>Cyberpunk</span></button>
+        <button type="button" class="theme-card" data-theme="sakura"><span class="theme-swatch" style="background:linear-gradient(135deg,#3b1d36,#ff8fab)"></span><span>Sakura</span></button>
+        <button type="button" class="theme-card" data-theme="crimson"><span class="theme-swatch" style="background:linear-gradient(135deg,#2b0d10,#ff3b30)"></span><span>Crimson PvP</span></button>
+        <button type="button" class="theme-card" data-theme="snow"><span class="theme-swatch" style="background:linear-gradient(135deg,#eef2f7,#0A84FF)"></span><span>Minimal Snow</span></button>
+        <button type="button" class="theme-card hidden" id="theme-card-gta6" data-theme="gta6" style="grid-column:span 3;border-color:rgba(255,94,126,0.55)"><span class="theme-swatch" style="background:linear-gradient(135deg,#ff4da6,#ff9e44,#00f5d4)"></span><span>🌴 GTA 6 Vice City <small id="gta6-days-left" style="opacity:.75;margin-left:6px">(Limited 30d)</small></span></button>
+      </div>
+
+      <div class="form-grid" style="margin-top:4px">
+        <label style="grid-column:span 2">Default Servers Folder
+          <div style="display:flex;gap:8px"><input id="aset-servers-dir" type="text" placeholder="Default (AppData/Servers)" style="flex:1" /><button type="button" id="aset-browse-dir" class="btn btn-glass btn-sm">Browse</button></div>
+        </label>
+        <div style="grid-column:span 2;display:flex;flex-direction:column;gap:8px">
+          <div style="font-size:12px;font-weight:700;color:var(--text-sub)">Ambient Sleep / Space Background Music (BGM)</div>
+          <div class="motd-codes-row" id="bgm-mode-row">
+            <button type="button" class="fpill bgm-opt" data-bgm="interstellar">Interstellar Space</button>
+            <button type="button" class="fpill bgm-opt" data-bgm="nebula">Nebula Sleep</button>
+            <button type="button" class="fpill bgm-opt" data-bgm="rain">Soft Space Rain</button>
+            <button type="button" class="fpill bgm-opt" data-bgm="off">BGM Off</button>
+          </div>
+          <label>BGM Volume (<span id="aset-bgm-vol-val">35%</span>) <input id="aset-bgm-vol" type="range" min="0" max="100" value="35" /></label>
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <label class="toggle-chip"><input id="aset-lowram" type="checkbox" /><span>Low-RAM Mode (pause when hidden)</span></label>
+        <label class="toggle-chip"><input id="aset-tray-close" type="checkbox" /><span>Minimize to Tray on Close (×)</span></label>
+        <label class="toggle-chip"><input id="aset-sound" type="checkbox" /><span>UI Click Sounds</span></label>
+      </div>
+
+      <div style="border-top:1px solid var(--border-glass);padding-top:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <div>
+          <div style="font-size:12.5px;font-weight:700">GLS Version: v1.0.0</div>
+          <div class="muted" id="aset-update-status" style="font-size:11.5px">Check GitHub Releases for new updates.</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button type="button" id="aset-check-update" class="btn btn-glass btn-sm">Check for Updates</button>
+          <button type="button" id="aset-dl-update" class="btn btn-primary btn-sm hidden">Download Update</button>
+        </div>
+      </div>
+
+      <div class="modal-actions" style="justify-content:space-between;flex-wrap:wrap;margin-top:6px">
+        <div style="display:flex;gap:8px">
+          <button type="button" id="aset-open-data" class="btn btn-glass btn-sm">App Data Folder</button>
+          <button type="button" id="aset-open-bin" class="btn btn-glass btn-sm">Open Bin</button>
+          <button type="button" id="aset-reset" class="btn btn-danger btn-sm">Reset Defaults</button>
+        </div>
+        <button type="button" id="aset-save" class="btn btn-primary btn-sm">Save App Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Permanent Delete Server Warning -->
+  <div class="modal-backdrop hidden" id="del-srv-backdrop">
+    <div class="glass-card modal-card warn-card" style="width:500px">
+      <div class="warn-badge">⚠ PERMANENT DELETE WARNING</div>
+      <h2 id="del-srv-title">Delete Server?</h2>
+      <p class="warn-text" id="del-srv-desc"></p>
+      <div class="modal-actions" style="justify-content:space-between;flex-wrap:wrap">
+        <button id="del-srv-cancel" class="btn btn-glass">Close</button>
+        <div style="display:flex;gap:8px">
+          <button id="del-srv-listonly" class="btn btn-glass">Remove from List Only</button>
+          <button id="del-srv-ok" class="btn btn-danger">OK — Permanent Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
