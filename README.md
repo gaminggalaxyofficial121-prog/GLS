@@ -2,7 +2,7 @@
 
 **Host, manage, and share Minecraft servers from your own Windows PC in one click — 100% free & open source.**
 
-- 🌐 **Official Website**: https://gls-website-9op.pages.dev/
+- 🌐 **Official Website**: https://galaxylocalserver.pages.dev/
 - 📺 **Installation Tutorial (YouTube)**: https://www.youtube.com/@GamingGalaxyonYT
 - 💬 **Discord Support & Community**: https://discord.gg/ssCWwSS2gN
 
@@ -27,7 +27,7 @@
 ## 📥 Installation Steps
 
 1. **Watch the Video Tutorial**: Check [GamingGalaxy on YouTube](https://www.youtube.com/@GamingGalaxyonYT) for the full visual walkthrough.
-2. **Download the Installer**: Grab `GLS-Setup-v1.0.0.exe` (~3 MB) from the [Releases](https://github.com/gaminggalaxyofficial121-prog/GLS/releases/latest) page or [gls-website-9op.pages.dev](https://gls-website-9op.pages.dev/).
+2. **Download the Installer**: Grab `GLS-Setup-v1.0.0.exe` (~3 MB) from the [Releases](https://github.com/gaminggalaxyofficial121-prog/GLS/releases/latest) page or [gls-website-9op.pages.dev](https://galaxylocalserver.pages.dev/).
 3. **Windows SmartScreen ("Publisher: Unknown")**:
    - Because GLS is a **100% free, open-source project** without a paid commercial Authenticode code-signing certificate ($300–$500/year), Windows SmartScreen shows **"Windows protected your PC / Publisher: Unknown"**.
    - Click **More info → Run anyway** to run the installer.
