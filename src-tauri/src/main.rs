@@ -103,6 +103,7 @@ struct AppData {
     tunnel_started: Option<Instant>,
     tunnel_is_pinggy: bool,
     tunnel_auto_reconnect: bool,
+    tunnel_claim_opened: bool,
 }
 
 impl AppData {
@@ -138,6 +139,7 @@ impl AppData {
             tunnel_started: None,
             tunnel_is_pinggy: false,
             tunnel_auto_reconnect: true,
+            tunnel_claim_opened: false,
         }
     }
 
@@ -267,7 +269,12 @@ impl AppData {
             while let Ok(line) = trx.try_recv() {
                 if let Some(idx) = line.find("https://playit.gg/claim/") {
                     let rest = &line[idx..];
-                    self.tunnel_claim_url = rest.split_whitespace().next().unwrap_or(rest).to_string();
+                    let claim = rest.split_whitespace().next().unwrap_or(rest).to_string();
+                    self.tunnel_claim_url = claim.clone();
+                    if !self.tunnel_claim_opened {
+                        self.tunnel_claim_opened = true;
+                        open_url(claim);
+                    }
                 }
                 for word in line.split_whitespace() {
                     let w = word.trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '.' && c != ':' && c != '-');
@@ -275,10 +282,14 @@ impl AppData {
                         self.tunnel_address = w.trim_start_matches("tcp://").to_string();
                     }
                 }
-                if line.contains("email_not_verified") {
-                    self.tunnel_logs.push("[GLS] Playit.gg email not verified! Verify at https://playit.gg/account".into());
+                if line.contains("email_not_verified") || line.contains("SessionNotSetup") {
+                    self.tunnel_logs.push("[GLS] Playit setup/verification needed — opening playit.gg in your browser...".into());
+                    if !self.tunnel_claim_opened {
+                        self.tunnel_claim_opened = true;
+                        open_url("https://playit.gg/account/tunnels".into());
+                    }
                 }
-                if line.contains("tunnels loaded") && line.contains("account_status=\"verified\"") {
+                if line.contains("tunnels loaded") {
                     if self.tunnel_address.is_empty() {
                         self.tunnel_address = "Playit Connected (View IP on playit.gg)".into();
                     }
@@ -1293,16 +1304,23 @@ async fn start_tunnel(state: State<'_, SharedState>) -> Result<String, String> {
         app.tunnel_rx = None;
         app.tunnel_address.clear();
         app.tunnel_claim_url.clear();
+        app.tunnel_started = None;
+        app.tunnel_is_pinggy = false;
+        app.tunnel_claim_opened = false;
+        app.tunnel_logs.clear();
+        app.tunnel_logs.push("[Tunnel] Stopped previous tunnel. Preparing Playit.gg...".into());
     }
     let playit_exe = app_root().join("playit.exe");
     if !playit_exe.exists() {
         let pe = playit_exe.clone();
         let dl_err = tauri::async_runtime::spawn_blocking(move || -> Result<(), String> {
             let _ = fs::create_dir_all(app_root());
-            let client = reqwest::blocking::Client::builder().user_agent("GLS/1.0").timeout(Duration::from_secs(60)).build().map_err(|e| e.to_string())?;
-            let url = "https://github.com/playit-cloud/playit-agent/releases/latest/download/playit-windows-x86_64.exe";
+            let client = reqwest::blocking::Client::builder().user_agent("GLS/1.0").timeout(Duration::from_secs(180)).build().map_err(|e| e.to_string())?;
+            let url = "https://github.com/playit-cloud/playit-agent/releases/latest/download/playit-windows-x86_64-signed.exe";
             let bytes = client.get(url).send().and_then(|r| r.error_for_status()).and_then(|r| r.bytes()).map_err(|e| format!("Failed to download playit.exe: {e}"))?;
-            fs::write(&pe, &bytes).map_err(|e| format!("Failed to save playit.exe: {e}"))?;
+            let part = app_root().join("playit.exe.part");
+            fs::write(&part, &bytes).map_err(|e| format!("Failed to save playit.exe: {e}"))?;
+            fs::rename(&part, &pe).map_err(|e| format!("Failed to finalize playit.exe: {e}"))?;
             Ok(())
         }).await.map_err(|e| e.to_string())?;
         if let Err(e) = dl_err {
