@@ -486,6 +486,14 @@
               <div class="glass-card net-sub-card"><span class="muted">Local Join Address</span><strong id="net-addr" style="font-size:15px">localhost:25565</strong></div>
               <div class="glass-card net-sub-card"><span class="muted">Public Friend IP (Instant / Playit)</span><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><strong id="net-public-addr" style="font-size:14px;color:#7ac4ff">Not running</strong><span id="net-timer" class="installed-pill hidden"></span><button id="btn-copy-public" class="btn btn-glass btn-sm hidden">Copy</button><button id="btn-open-claim" class="btn btn-primary btn-sm hidden">Claim Tunnel</button></div></div>
             </div>
+            <div class="glass-card net-sub-card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+              <div><span class="muted" style="font-size:12px">Free Custom Public IP (No Port Needed · Auto-Updates Every 60m)</span></div>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                <input id="net-custom-prefix" type="text" placeholder="yourname" style="width:130px" />
+                <span class="muted" style="font-size:12.5px">.galaxylocalserver.dpdns.org</span>
+                <button id="btn-save-prefix" class="btn btn-glass btn-sm">Save Custom IP</button>
+              </div>
+            </div>
             <div class="console-output net-logs" id="tunnel-logs">Click "Start Instant IP (No Login)" to get a live Public IP immediately without any website login!</div>
           </div>
         </section>
@@ -699,7 +707,7 @@
 
       <div style="border-top:1px solid var(--border-glass);padding-top:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
         <div>
-          <div style="font-size:12.5px;font-weight:700" id="aset-current-ver">GLS Version: v1.0.3</div>
+          <div style="font-size:12.5px;font-weight:700" id="aset-current-ver">GLS Version: v1.0.4</div>
           <div class="muted" id="aset-update-status" style="font-size:11.5px">Check GitHub Releases for new updates.</div>
         </div>
         <div style="display:flex;gap:8px">

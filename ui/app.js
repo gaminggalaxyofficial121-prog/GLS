@@ -479,6 +479,8 @@ async function refreshState() {
       }
       const arEl = document.getElementById('tunnel-auto-reconnect');
       if (arEl && typeof st.tunnel_auto_reconnect === 'boolean') arEl.checked = st.tunnel_auto_reconnect;
+      const cpEl = document.getElementById('net-custom-prefix');
+      if (cpEl && document.activeElement !== cpEl && typeof st.custom_prefix === 'string') cpEl.value = st.custom_prefix;
     }
     const chEl = document.getElementById('crash-hint-banner');
     if (chEl) {
@@ -975,6 +977,10 @@ document.getElementById('btn-tunnel-start').onclick = async () => { toast('Start
 document.getElementById('btn-playit-inapp').onclick = async () => { toast(await invoke('open_playit_in_app', { url: cachedState?.tunnel_claim_url || null })); };
 document.getElementById('btn-tunnel-stop').onclick = async () => { toast(await invoke('stop_tunnel')); refreshState(); };
 document.getElementById('tunnel-auto-reconnect').onchange = async (e) => { toast(await invoke('toggle_tunnel_autoreconnect', { enabled: e.target.checked })); };
+document.getElementById('btn-save-prefix').onclick = async () => {
+  const prefix = document.getElementById('net-custom-prefix').value.trim();
+  try { toast(await invoke('set_custom_prefix', { prefix })); refreshState(); } catch (e) { toast(String(e)); }
+};
 document.getElementById('btn-copy-public').onclick = () => { const a = document.getElementById('net-public-addr').textContent; navigator.clipboard?.writeText(a); toast(`Copied ${a}`); };
 document.getElementById('btn-open-claim').onclick = () => { if (cachedState?.tunnel_claim_url) invoke('open_url', { url: cachedState.tunnel_claim_url }); };
 document.getElementById('btn-install-ver').onclick = async () => { const v = dropValues.ver; toast(`Downloading Paper ${v}...`); toast(await invoke('install_paper_version', { version: v })); refreshState(); };
@@ -1507,6 +1513,7 @@ document.getElementById('aset-save').onclick = async () => {
     cf_domain: document.getElementById('aset-cf-domain').value.trim(),
     cf_zone_id: document.getElementById('aset-cf-zone').value.trim(),
     cf_api_token: document.getElementById('aset-cf-token').value.trim(),
+    custom_prefix: appSettings.custom_prefix || '',
   };
   try {
     toast(await invoke('save_app_settings', { settings: next }));

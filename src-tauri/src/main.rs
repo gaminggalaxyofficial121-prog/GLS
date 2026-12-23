@@ -52,6 +52,8 @@ struct AppSettings {
     cf_zone_id: String,
     #[serde(default)]
     cf_api_token: String,
+    #[serde(default)]
+    custom_prefix: String,
 }
 
 impl Default for AppSettings {
@@ -67,6 +69,7 @@ impl Default for AppSettings {
             cf_domain: String::new(),
             cf_zone_id: String::new(),
             cf_api_token: String::new(),
+            custom_prefix: String::new(),
         }
     }
 }
@@ -292,17 +295,31 @@ impl AppData {
                     if w.contains(".joinmc.link") || (w.contains(".playit.gg") && !w.starts_with("http")) || (w.contains("pinggy") && w.contains(':')) {
                         let addr = w.trim_start_matches("tcp://").to_string();
                         self.tunnel_address = addr.clone();
-                        if w.contains("pinggy") && self.cf_last_synced != addr {
-                            let zone = self.config.settings.cf_zone_id.trim().to_string();
-                            let tok = self.config.settings.cf_api_token.trim().to_string();
-                            let dom = self.config.settings.cf_domain.trim().to_string();
-                            if !zone.is_empty() && !tok.is_empty() && !dom.is_empty() {
+                        if w.contains("pinggy") {
+                            let cp = self.config.settings.custom_prefix.trim().to_lowercase();
+                            if !cp.is_empty() {
+                                self.tunnel_address = format!("{cp}.galaxylocalserver.dpdns.org");
+                            }
+                            if self.cf_last_synced != addr {
                                 if let Some((host, port_s)) = addr.rsplit_once(':') {
                                     if let Ok(port_u) = port_s.parse::<u16>() {
-                                        self.cf_last_synced = addr.clone();
                                         let h = host.to_string();
-                                        self.tunnel_logs.push(format!("[GLS] Syncing Cloudflare SRV for {dom} -> {h}:{port_u}..."));
-                                        thread::spawn(move || { let _ = sync_cloudflare_srv(&zone, &tok, &dom, &h, port_u); });
+                                        if !cp.is_empty() {
+                                            self.cf_last_synced = addr.clone();
+                                            let cp_c = cp.clone();
+                                            let h_c = h.clone();
+                                            self.tunnel_logs.push(format!("[GLS] Routing {cp}.galaxylocalserver.dpdns.org -> {addr}..."));
+                                            thread::spawn(move || { let _ = sync_gls_worker_srv(&cp_c, &h_c, port_u); });
+                                        } else {
+                                            let zone = self.config.settings.cf_zone_id.trim().to_string();
+                                            let tok = self.config.settings.cf_api_token.trim().to_string();
+                                            let dom = self.config.settings.cf_domain.trim().to_string();
+                                            if !zone.is_empty() && !tok.is_empty() && !dom.is_empty() {
+                                                self.cf_last_synced = addr.clone();
+                                                self.tunnel_logs.push(format!("[GLS] Syncing Cloudflare SRV for {dom} -> {h}:{port_u}..."));
+                                                thread::spawn(move || { let _ = sync_cloudflare_srv(&zone, &tok, &dom, &h, port_u); });
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -377,6 +394,7 @@ struct UiState {
     tunnel_remaining_secs: i64,
     tunnel_auto_reconnect: bool,
     crash_hint: String,
+    custom_prefix: String,
 }
 
 #[derive(Serialize)]
@@ -865,6 +883,7 @@ fn get_state(state: State<SharedState>) -> UiState {
         tunnel_remaining_secs,
         tunnel_auto_reconnect: app.tunnel_auto_reconnect,
         crash_hint: app.crash_hints.get(&sel).cloned().unwrap_or_default(),
+        custom_prefix: app.config.settings.custom_prefix.clone(),
     }
 }
 
@@ -1289,6 +1308,44 @@ fn find_free_port(servers: &[Server]) -> u16 {
         }
     }
     25565
+}
+
+fn sync_gls_worker_srv(prefix: &str, target_host: &str, port: u16) -> Result<(), String> {
+    let client = reqwest::blocking::Client::builder().user_agent("GLS/1.0").timeout(Duration::from_secs(12)).build().map_err(|e| e.to_string())?;
+    let body = serde_json::json!({
+        "prefix": prefix,
+        "target": target_host,
+        "port": port
+    });
+    client
+        .post("https://gls-dns.gaminggalaxyofficial121.workers.dev/")
+        .json(&body)
+        .send()
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
+fn set_custom_prefix(state: State<SharedState>, prefix: String) -> Result<String, String> {
+    let clean = prefix.trim().to_lowercase();
+    if !clean.is_empty() {
+        let valid = clean.len() >= 3 && clean.len() <= 20
+            && clean.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+            && !clean.starts_with('-') && !clean.ends_with('-')
+            && !["www", "play", "admin", "api", "mail", "gls", "ns1", "ns2"].contains(&clean.as_str());
+        if !valid {
+            return Err("Use 3-20 lowercase letters, numbers, or hyphens (e.g. rahul, smp1).".into());
+        }
+    }
+    let mut app = state.0.lock().unwrap();
+    app.config.settings.custom_prefix = clean.clone();
+    app.cf_last_synced.clear();
+    save_config(&app.config);
+    if clean.is_empty() {
+        Ok("Custom IP disabled (using raw Pinggy address).".into())
+    } else {
+        Ok(format!("Custom IP saved: {clean}.galaxylocalserver.dpdns.org"))
+    }
 }
 
 fn sync_cloudflare_srv(zone_id: &str, token: &str, domain: &str, target_host: &str, port: u16) -> Result<(), String> {
@@ -2821,6 +2878,7 @@ fn main() {
             fetch_remote_promo,
             fetch_live_versions,
             start_instant_tunnel,
+            set_custom_prefix,
             toggle_tunnel_autoreconnect,
             restart_server,
             start_tunnel,
