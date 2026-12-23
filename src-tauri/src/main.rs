@@ -84,6 +84,8 @@ struct Config {
     background: Option<String>,
     #[serde(default)]
     settings: AppSettings,
+    #[serde(default)]
+    device_id: String,
 }
 
 struct RunningProc {
@@ -122,10 +124,15 @@ struct AppData {
 impl AppData {
     fn new() -> Self {
         let cfg_path = config_file();
-        let config = fs::read_to_string(cfg_path)
+        let mut config: Config = fs::read_to_string(cfg_path)
             .ok()
             .and_then(|s| serde_json::from_str(&s).ok())
             .unwrap_or_default();
+        if config.device_id.is_empty() {
+            let ns = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(123456);
+            config.device_id = format!("gls_{:x}{:x}", ns, std::process::id());
+            save_config(&config);
+        }
         let mut system = System::new();
         system.refresh_memory();
         system.refresh_cpu_all();
@@ -308,8 +315,9 @@ impl AppData {
                                             self.cf_last_synced = addr.clone();
                                             let cp_c = cp.clone();
                                             let h_c = h.clone();
+                                            let dev_c = self.config.device_id.clone();
                                             self.tunnel_logs.push(format!("[GLS] Routing {cp}.galaxylocalserver.dpdns.org -> {addr}..."));
-                                            thread::spawn(move || { let _ = sync_gls_worker_srv(&cp_c, &h_c, port_u); });
+                                            thread::spawn(move || { let _ = sync_gls_worker_srv(&cp_c, &h_c, port_u, &dev_c); });
                                         } else {
                                             let zone = self.config.settings.cf_zone_id.trim().to_string();
                                             let tok = self.config.settings.cf_api_token.trim().to_string();
@@ -1310,42 +1318,92 @@ fn find_free_port(servers: &[Server]) -> u16 {
     25565
 }
 
-fn sync_gls_worker_srv(prefix: &str, target_host: &str, port: u16) -> Result<(), String> {
+fn call_gls_worker(payload: serde_json::Value) -> Result<(), String> {
     let client = reqwest::blocking::Client::builder().user_agent("GLS/1.0").timeout(Duration::from_secs(12)).build().map_err(|e| e.to_string())?;
-    let body = serde_json::json!({
+    let resp: serde_json::Value = client
+        .post("https://gls-dns.gaminggalaxyofficial121.workers.dev/")
+        .json(&payload)
+        .send()
+        .map_err(|e| format!("Network error: {e}"))?
+        .json()
+        .map_err(|e| format!("Invalid server response: {e}"))?;
+    if resp.get("ok").and_then(|v| v.as_bool()) == Some(true) {
+        Ok(())
+    } else {
+        Err(resp.get("error").and_then(|v| v.as_str()).unwrap_or("Worker request failed.").to_string())
+    }
+}
+
+fn sync_gls_worker_srv(prefix: &str, target_host: &str, port: u16, owner: &str) -> Result<(), String> {
+    call_gls_worker(serde_json::json!({
+        "action": "update",
         "prefix": prefix,
         "target": target_host,
-        "port": port
-    });
-    client
-        .post("https://gls-dns.gaminggalaxyofficial121.workers.dev/")
-        .json(&body)
-        .send()
-        .map_err(|e| e.to_string())?;
-    Ok(())
+        "port": port,
+        "owner": owner
+    }))
 }
 
 #[tauri::command]
-fn set_custom_prefix(state: State<SharedState>, prefix: String) -> Result<String, String> {
+async fn set_custom_prefix(state: State<'_, SharedState>, prefix: String) -> Result<String, String> {
     let clean = prefix.trim().to_lowercase();
-    if !clean.is_empty() {
-        let valid = clean.len() >= 3 && clean.len() <= 20
-            && clean.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
-            && !clean.starts_with('-') && !clean.ends_with('-')
-            && !["www", "play", "admin", "api", "mail", "gls", "ns1", "ns2"].contains(&clean.as_str());
-        if !valid {
-            return Err("Use 3-20 lowercase letters, numbers, or hyphens (e.g. rahul, smp1).".into());
-        }
+    let valid = clean.len() >= 3 && clean.len() <= 20
+        && clean.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+        && !clean.starts_with('-') && !clean.ends_with('-')
+        && !["www", "play", "admin", "api", "mail", "gls", "ns1", "ns2"].contains(&clean.as_str());
+    if !valid {
+        return Err("Use 3-20 lowercase letters, numbers, or hyphens (e.g. rahul, smp1).".into());
     }
+    let owner = {
+        let app = state.0.lock().unwrap();
+        if !app.config.settings.custom_prefix.is_empty() {
+            return Err("You already have a locked Custom IP! Click 'Unbind my IP' first.".into());
+        }
+        app.config.device_id.clone()
+    };
+    let c_clone = clean.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        call_gls_worker(serde_json::json!({
+            "action": "claim",
+            "prefix": c_clone,
+            "owner": owner
+        }))
+    }).await.map_err(|e| e.to_string())??;
+
     let mut app = state.0.lock().unwrap();
     app.config.settings.custom_prefix = clean.clone();
     app.cf_last_synced.clear();
     save_config(&app.config);
-    if clean.is_empty() {
-        Ok("Custom IP disabled (using raw Pinggy address).".into())
-    } else {
-        Ok(format!("Custom IP saved: {clean}.galaxylocalserver.dpdns.org"))
+    Ok(format!("Locked Custom IP: {clean}.galaxylocalserver.dpdns.org"))
+}
+
+#[tauri::command]
+async fn unbind_custom_prefix(state: State<'_, SharedState>) -> Result<String, String> {
+    let (cur, owner) = {
+        let app = state.0.lock().unwrap();
+        let cur = app.config.settings.custom_prefix.trim().to_lowercase();
+        if cur.is_empty() {
+            return Ok("No Custom IP is currently bound.".into());
+        }
+        (cur, app.config.device_id.clone())
+    };
+    let cur_c = cur.clone();
+    let _ = tauri::async_runtime::spawn_blocking(move || {
+        call_gls_worker(serde_json::json!({
+            "action": "unbind",
+            "prefix": cur_c,
+            "owner": owner
+        }))
+    }).await;
+
+    let mut app = state.0.lock().unwrap();
+    app.config.settings.custom_prefix.clear();
+    app.cf_last_synced.clear();
+    if app.tunnel_address.ends_with(".galaxylocalserver.dpdns.org") {
+        app.tunnel_address.clear();
     }
+    save_config(&app.config);
+    Ok(format!("Unbound '{cur}.galaxylocalserver.dpdns.org'! You can now claim a new IP."))
 }
 
 fn sync_cloudflare_srv(zone_id: &str, token: &str, domain: &str, target_host: &str, port: u16) -> Result<(), String> {
@@ -2879,6 +2937,7 @@ fn main() {
             fetch_live_versions,
             start_instant_tunnel,
             set_custom_prefix,
+            unbind_custom_prefix,
             toggle_tunnel_autoreconnect,
             restart_server,
             start_tunnel,

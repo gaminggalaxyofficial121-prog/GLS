@@ -480,7 +480,17 @@ async function refreshState() {
       const arEl = document.getElementById('tunnel-auto-reconnect');
       if (arEl && typeof st.tunnel_auto_reconnect === 'boolean') arEl.checked = st.tunnel_auto_reconnect;
       const cpEl = document.getElementById('net-custom-prefix');
-      if (cpEl && document.activeElement !== cpEl && typeof st.custom_prefix === 'string') cpEl.value = st.custom_prefix;
+      const saveCpBtn = document.getElementById('btn-save-prefix');
+      const unbindCpBtn = document.getElementById('btn-unbind-prefix');
+      const lockedPill = document.getElementById('net-prefix-locked');
+      if (cpEl && typeof st.custom_prefix === 'string') {
+        const isLocked = st.custom_prefix.length > 0;
+        if (document.activeElement !== cpEl) cpEl.value = st.custom_prefix;
+        cpEl.disabled = isLocked;
+        saveCpBtn?.classList.toggle('hidden', isLocked);
+        unbindCpBtn?.classList.toggle('hidden', !isLocked);
+        lockedPill?.classList.toggle('hidden', !isLocked);
+      }
     }
     const chEl = document.getElementById('crash-hint-banner');
     if (chEl) {
@@ -980,6 +990,9 @@ document.getElementById('tunnel-auto-reconnect').onchange = async (e) => { toast
 document.getElementById('btn-save-prefix').onclick = async () => {
   const prefix = document.getElementById('net-custom-prefix').value.trim();
   try { toast(await invoke('set_custom_prefix', { prefix })); refreshState(); } catch (e) { toast(String(e)); }
+};
+document.getElementById('btn-unbind-prefix').onclick = async () => {
+  try { toast(await invoke('unbind_custom_prefix')); refreshState(); } catch (e) { toast(String(e)); }
 };
 document.getElementById('btn-copy-public').onclick = () => { const a = document.getElementById('net-public-addr').textContent; navigator.clipboard?.writeText(a); toast(`Copied ${a}`); };
 document.getElementById('btn-open-claim').onclick = () => { if (cachedState?.tunnel_claim_url) invoke('open_url', { url: cachedState.tunnel_claim_url }); };
