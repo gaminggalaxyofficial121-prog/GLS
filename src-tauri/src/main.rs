@@ -1335,7 +1335,10 @@ async fn start_tunnel(state: State<'_, SharedState>) -> Result<String, String> {
         let _ = Command::new("taskkill").args(["/IM", "playitd.exe", "/F"]).creation_flags(0x08000000).status();
     }
     let mut cmd = Command::new(&playit_exe);
-    cmd.current_dir(app_root()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    cmd.current_dir(app_root())
+        .args(["--socket-path", r"\\.\pipe\playit-gls"])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
     #[cfg(target_os = "windows")]
     {
         use std::os::windows::process::CommandExt;
