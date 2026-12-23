@@ -2344,9 +2344,14 @@ fn read_file_text(state: State<SharedState>, rel_path: String) -> Result<String,
     let path = resolve_safe_path(&server.folder, &rel_path)?;
     let meta = fs::metadata(&path).map_err(|e| e.to_string())?;
     if meta.is_dir() { return Err("Cannot open a directory as text.".into()); }
-    if meta.len() > 512 * 1024 { return Err("File is larger than 512 KB.".into()); }
+    if meta.len() > 2 * 1024 * 1024 { return Err("File is larger than 2 MB.".into()); }
+    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
+    if ["jar", "zip", "png", "jpg", "jpeg", "webp", "gz", "mca", "dat", "nbt", "exe", "dll", "sqlite", "db"].contains(&ext.as_str()) {
+        return Err("Binary file cannot be edited as text.".into());
+    }
     let bytes = fs::read(&path).map_err(|e| e.to_string())?;
-    String::from_utf8(bytes).map_err(|_| "Binary file cannot be edited as text.".into())
+    let text = String::from_utf8_lossy(&bytes).trim_start_matches('\u{feff}').to_string();
+    Ok(text)
 }
 
 #[tauri::command]
@@ -2505,19 +2510,17 @@ fn install_modrinth_sync(folder: &Path, kind: &str, version: &str, project_id: &
     let Ok(client) = reqwest::blocking::Client::builder().user_agent("GLS/1.0").timeout(Duration::from_secs(30)).build() else {
         return "HTTP client error.".into();
     };
-    let loader = match kind {
-        "Fabric" => "fabric",
-        "Velocity" => "velocity",
-        "Purpur" => "purpur",
-        "Spigot" => "spigot",
-        _ => "paper",
+    let loader_param = match kind {
+        "Fabric" => r#"["fabric"]"#,
+        "Velocity" => r#"["velocity"]"#,
+        _ => r#"["paper","purpur","spigot","bukkit"]"#,
     };
     let url_exact = format!(
-        "https://api.modrinth.com/v2/project/{project_id}/version?loaders=[\"{loader}\"]&game_versions=[\"{version}\"]"
+        "https://api.modrinth.com/v2/project/{project_id}/version?loaders={loader_param}&game_versions=[\"{version}\"]"
     );
     let mut versions: Vec<ModVersion> = client.get(&url_exact).send().ok().and_then(|r| r.json().ok()).unwrap_or_default();
     if versions.is_empty() {
-        let url_loader = format!("https://api.modrinth.com/v2/project/{project_id}/version?loaders=[\"{loader}\"]");
+        let url_loader = format!("https://api.modrinth.com/v2/project/{project_id}/version?loaders={loader_param}");
         versions = client.get(&url_loader).send().ok().and_then(|r| r.json().ok()).unwrap_or_default();
     }
     let Some(file) = versions.first().and_then(|v| v.files.first()) else {
