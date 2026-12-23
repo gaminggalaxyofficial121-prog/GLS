@@ -1557,17 +1557,17 @@ async fn start_tunnel(state: State<'_, SharedState>) -> Result<String, String> {
         app.tunnel_logs.clear();
         app.tunnel_logs.push("[Tunnel] Stopped previous tunnel. Preparing Playit.gg...".into());
     }
-    let playit_exe = app_root().join("playitd.exe");
+    let playit_exe = app_root().join("playit.exe");
     if !playit_exe.exists() {
         let pe = playit_exe.clone();
         let dl_err = tauri::async_runtime::spawn_blocking(move || -> Result<(), String> {
             let _ = fs::create_dir_all(app_root());
             let client = reqwest::blocking::Client::builder().user_agent("GLS/1.0").timeout(Duration::from_secs(180)).build().map_err(|e| e.to_string())?;
-            let url = "https://github.com/playit-cloud/playit-agent/releases/latest/download/playitd-windows-x86_64-signed.exe";
-            let bytes = client.get(url).send().and_then(|r| r.error_for_status()).and_then(|r| r.bytes()).map_err(|e| format!("Failed to download playitd.exe: {e}"))?;
-            let part = app_root().join("playitd.exe.part");
-            fs::write(&part, &bytes).map_err(|e| format!("Failed to save playitd.exe: {e}"))?;
-            fs::rename(&part, &pe).map_err(|e| format!("Failed to finalize playitd.exe: {e}"))?;
+            let url = "https://github.com/playit-cloud/playit-agent/releases/latest/download/playit-windows-x86_64-signed.exe";
+            let bytes = client.get(url).send().and_then(|r| r.error_for_status()).and_then(|r| r.bytes()).map_err(|e| format!("Failed to download playit.exe: {e}"))?;
+            let part = app_root().join("playit.exe.part");
+            fs::write(&part, &bytes).map_err(|e| format!("Failed to save playit.exe: {e}"))?;
+            fs::rename(&part, &pe).map_err(|e| format!("Failed to finalize playit.exe: {e}"))?;
             Ok(())
         }).await.map_err(|e| e.to_string())?;
         if let Err(e) = dl_err {
@@ -1582,7 +1582,7 @@ async fn start_tunnel(state: State<'_, SharedState>) -> Result<String, String> {
     }
     let mut cmd = Command::new(&playit_exe);
     cmd.current_dir(app_root())
-        .args(["--socket-path", r"\\.\pipe\playit-gls"])
+        .arg("--stdout")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     #[cfg(target_os = "windows")]

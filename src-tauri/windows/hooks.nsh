@@ -10,6 +10,6 @@
       Pop $1
     _gls_skip_java:
   ${EndIf}
-  nsExec::ExecToStack 'powershell -NoProfile -ExecutionPolicy Bypass -Command "try { $$dir = Join-Path $$env:APPDATA $\"LOCALSERVER$\"; New-Item -ItemType Directory -Force $$dir | Out-Null; $$dst = Join-Path $$dir $\"playitd.exe$\"; if (-not (Test-Path $$dst)) { Invoke-WebRequest -Uri $\"https://github.com/playit-cloud/playit-agent/releases/latest/download/playitd-windows-x86_64-signed.exe$\" -OutFile $$dst -UseBasicParsing -TimeoutSec 60 } } catch {}"'
+  nsExec::ExecToStack 'powershell -NoProfile -ExecutionPolicy Bypass -Command "try { $$dir = Join-Path $$env:APPDATA $\"LOCALSERVER$\"; New-Item -ItemType Directory -Force $$dir | Out-Null; $$dst = Join-Path $$dir $\"playit.exe$\"; if (-not (Test-Path $$dst)) { Invoke-WebRequest -Uri $\"https://github.com/playit-cloud/playit-agent/releases/latest/download/playit-windows-x86_64-signed.exe$\" -OutFile $$dst -UseBasicParsing -TimeoutSec 60 } } catch {}"'
   Pop $3
 !macroend
