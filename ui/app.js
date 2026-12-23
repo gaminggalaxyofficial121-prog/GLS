@@ -1450,6 +1450,9 @@ function fillSettingsModal() {
   document.getElementById('aset-lowram').checked = appSettings.low_ram_mode !== false;
   document.getElementById('aset-tray-close').checked = !!appSettings.minimize_to_tray_on_close;
   document.getElementById('aset-sound').checked = appSettings.sound_enabled !== false;
+  document.getElementById('aset-cf-domain').value = appSettings.cf_domain || '';
+  document.getElementById('aset-cf-zone').value = appSettings.cf_zone_id || '';
+  document.getElementById('aset-cf-token').value = appSettings.cf_api_token || '';
 }
 
 document.querySelectorAll('#bgm-mode-row .bgm-opt').forEach((btn) => {
@@ -1501,6 +1504,9 @@ document.getElementById('aset-save').onclick = async () => {
     sound_enabled: document.getElementById('aset-sound').checked,
     bgm_mode: activeBgm,
     bgm_volume: Number(document.getElementById('aset-bgm-vol').value) || 0,
+    cf_domain: document.getElementById('aset-cf-domain').value.trim(),
+    cf_zone_id: document.getElementById('aset-cf-zone').value.trim(),
+    cf_api_token: document.getElementById('aset-cf-token').value.trim(),
   };
   try {
     toast(await invoke('save_app_settings', { settings: next }));
@@ -1511,26 +1517,52 @@ document.getElementById('aset-save').onclick = async () => {
 
 invoke('get_app_settings').then(applyAppSettings).catch(() => {});
 
-// ── In-App Update Checker ────────────────────────────────────────
+// ── In-App Background Self-Updater ──────────────────────────────
 let pendingUpdateUrl = '';
 document.getElementById('aset-check-update').onclick = async () => {
   const stEl = document.getElementById('aset-update-status');
   const dlBtn = document.getElementById('aset-dl-update');
+  const rsBtn = document.getElementById('aset-restart-update');
   stEl.textContent = 'Checking GitHub Releases...';
+  rsBtn.classList.add('hidden');
   try {
     const res = await invoke('check_app_update');
+    document.getElementById('aset-current-ver').textContent = `GLS Version: v${res.current}`;
     stEl.textContent = res.message;
     if (res.has_update && res.download_url) {
       pendingUpdateUrl = res.download_url;
-      dlBtn.textContent = `Download v${res.latest}`;
+      dlBtn.textContent = `Update Now (v${res.latest})`;
+      dlBtn.disabled = false;
       dlBtn.classList.remove('hidden');
     } else {
       dlBtn.classList.add('hidden');
     }
   } catch (e) { stEl.textContent = String(e); }
 };
-document.getElementById('aset-dl-update').onclick = () => {
-  if (pendingUpdateUrl) invoke('open_url', { url: pendingUpdateUrl });
+document.getElementById('aset-dl-update').onclick = async () => {
+  if (!pendingUpdateUrl) return;
+  const stEl = document.getElementById('aset-update-status');
+  const dlBtn = document.getElementById('aset-dl-update');
+  const rsBtn = document.getElementById('aset-restart-update');
+  dlBtn.disabled = true;
+  dlBtn.textContent = 'Downloading...';
+  stEl.textContent = 'Downloading update in background...';
+  try {
+    await invoke('download_app_update', { url: pendingUpdateUrl });
+    dlBtn.classList.add('hidden');
+    rsBtn.classList.remove('hidden');
+    stEl.textContent = 'Update downloaded & ready! Click Restart GLS Now.';
+    toast('Update ready! Click Restart GLS Now.');
+  } catch (e) {
+    dlBtn.disabled = false;
+    dlBtn.textContent = 'Retry Update';
+    stEl.textContent = String(e);
+  }
+};
+document.getElementById('aset-restart-update').onclick = async () => {
+  const stEl = document.getElementById('aset-update-status');
+  stEl.textContent = 'Installing update & restarting GLS...';
+  try { await invoke('apply_app_update'); } catch (e) { stEl.textContent = String(e); }
 };
 
 // ── Startup Splash Screen (Clean Native Minimal) ─────────────────

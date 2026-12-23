@@ -46,6 +46,12 @@ struct AppSettings {
     sound_enabled: bool,
     bgm_mode: String,
     bgm_volume: u8,
+    #[serde(default)]
+    cf_domain: String,
+    #[serde(default)]
+    cf_zone_id: String,
+    #[serde(default)]
+    cf_api_token: String,
 }
 
 impl Default for AppSettings {
@@ -58,6 +64,9 @@ impl Default for AppSettings {
             sound_enabled: true,
             bgm_mode: "interstellar".into(),
             bgm_volume: 35,
+            cf_domain: String::new(),
+            cf_zone_id: String::new(),
+            cf_api_token: String::new(),
         }
     }
 }
@@ -104,6 +113,7 @@ struct AppData {
     tunnel_is_pinggy: bool,
     tunnel_auto_reconnect: bool,
     tunnel_claim_opened: bool,
+    cf_last_synced: String,
 }
 
 impl AppData {
@@ -140,6 +150,7 @@ impl AppData {
             tunnel_is_pinggy: false,
             tunnel_auto_reconnect: true,
             tunnel_claim_opened: false,
+            cf_last_synced: String::new(),
         }
     }
 
@@ -279,7 +290,23 @@ impl AppData {
                 for word in line.split_whitespace() {
                     let w = word.trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '.' && c != ':' && c != '-');
                     if w.contains(".joinmc.link") || (w.contains(".playit.gg") && !w.starts_with("http")) || (w.contains("pinggy") && w.contains(':')) {
-                        self.tunnel_address = w.trim_start_matches("tcp://").to_string();
+                        let addr = w.trim_start_matches("tcp://").to_string();
+                        self.tunnel_address = addr.clone();
+                        if w.contains("pinggy") && self.cf_last_synced != addr {
+                            let zone = self.config.settings.cf_zone_id.trim().to_string();
+                            let tok = self.config.settings.cf_api_token.trim().to_string();
+                            let dom = self.config.settings.cf_domain.trim().to_string();
+                            if !zone.is_empty() && !tok.is_empty() && !dom.is_empty() {
+                                if let Some((host, port_s)) = addr.rsplit_once(':') {
+                                    if let Ok(port_u) = port_s.parse::<u16>() {
+                                        self.cf_last_synced = addr.clone();
+                                        let h = host.to_string();
+                                        self.tunnel_logs.push(format!("[GLS] Syncing Cloudflare SRV for {dom} -> {h}:{port_u}..."));
+                                        thread::spawn(move || { let _ = sync_cloudflare_srv(&zone, &tok, &dom, &h, port_u); });
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
                 if line.contains("email_not_verified") || line.contains("SessionNotSetup") {
@@ -371,6 +398,60 @@ struct PluginItem {
     name: String,
     enabled: bool,
     size: u64,
+}
+
+#[tauri::command]
+async fn download_app_update(url: String) -> Result<String, String> {
+    let clean = url.trim().to_string();
+    if !clean.starts_with("https://") {
+        return Err("Invalid update URL.".into());
+    }
+    tauri::async_runtime::spawn_blocking(move || -> Result<String, String> {
+        let client = reqwest::blocking::Client::builder()
+            .user_agent("GLS/1.0")
+            .timeout(Duration::from_secs(180))
+            .build()
+            .map_err(|e| e.to_string())?;
+        let bytes = client
+            .get(&clean)
+            .send()
+            .and_then(|r| r.error_for_status())
+            .and_then(|r| r.bytes())
+            .map_err(|e| format!("Download failed: {e}"))?;
+        if bytes.len() < 100_000 {
+            return Err("Downloaded update installer looks invalid.".into());
+        }
+        let dst = std::env::temp_dir().join("GLS-Setup-update.exe");
+        fs::write(&dst, &bytes).map_err(|e| format!("Failed to save update: {e}"))?;
+        Ok(dst.to_string_lossy().to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn apply_app_update(app_handle: tauri::AppHandle) -> Result<String, String> {
+    let upd = std::env::temp_dir().join("GLS-Setup-update.exe");
+    if !upd.exists() {
+        return Err("Update file not found — download it first.".into());
+    }
+    let exe_path = std::env::current_exe().unwrap_or_else(|_| PathBuf::from(r"C:\Program Files\GLS\GLS.exe"));
+    let u_esc = upd.display().to_string().replace('\'', "''");
+    let e_esc = exe_path.display().to_string().replace('\'', "''");
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        let script = format!(
+            "Start-Sleep -Milliseconds 1200; Start-Process '{u_esc}' -ArgumentList '/S' -Wait; if (Test-Path '{e_esc}') {{ Start-Process '{e_esc}' }}"
+        );
+        Command::new("powershell")
+            .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &script])
+            .creation_flags(0x08000000)
+            .spawn()
+            .map_err(|e| format!("Failed to launch updater: {e}"))?;
+    }
+    graceful_shutdown_all(app_handle);
+    Ok("Installing update & restarting GLS...".into())
 }
 
 #[derive(Serialize, Deserialize)]
@@ -1210,10 +1291,60 @@ fn find_free_port(servers: &[Server]) -> u16 {
     25565
 }
 
-fn spawn_pinggy_tunnel(app: &mut AppData) -> Result<String, String> {
-    if app.tunnel_child.is_some() {
-        return Ok("Public tunnel is already running.".into());
+fn sync_cloudflare_srv(zone_id: &str, token: &str, domain: &str, target_host: &str, port: u16) -> Result<(), String> {
+    let client = reqwest::blocking::Client::builder().user_agent("GLS/1.0").timeout(Duration::from_secs(12)).build().map_err(|e| e.to_string())?;
+    let srv_name = format!("_minecraft._tcp.{domain}");
+    let list_url = format!("https://api.cloudflare.com/client/v4/zones/{zone_id}/dns_records?type=SRV&name={srv_name}");
+    let list_res: serde_json::Value = client
+        .get(&list_url)
+        .bearer_auth(token)
+        .send()
+        .map_err(|e| e.to_string())?
+        .json()
+        .map_err(|e| e.to_string())?;
+    let existing_id = list_res
+        .get("result")
+        .and_then(|r| r.as_array())
+        .and_then(|a| a.first())
+        .and_then(|x| x.get("id"))
+        .and_then(|id| id.as_str())
+        .map(String::from);
+    let body = serde_json::json!({
+        "type": "SRV",
+        "name": srv_name,
+        "data": {
+            "service": "_minecraft",
+            "proto": "_tcp",
+            "name": domain,
+            "priority": 0,
+            "weight": 5,
+            "port": port,
+            "target": target_host
+        },
+        "ttl": 60
+    });
+    if let Some(rec_id) = existing_id {
+        let put_url = format!("https://api.cloudflare.com/client/v4/zones/{zone_id}/dns_records/{rec_id}");
+        client.put(&put_url).bearer_auth(token).json(&body).send().map_err(|e| e.to_string())?;
+    } else {
+        let post_url = format!("https://api.cloudflare.com/client/v4/zones/{zone_id}/dns_records");
+        client.post(&post_url).bearer_auth(token).json(&body).send().map_err(|e| e.to_string())?;
     }
+    Ok(())
+}
+
+fn spawn_pinggy_tunnel(app: &mut AppData) -> Result<String, String> {
+    if let Some(mut tc) = app.tunnel_child.take() {
+        let _ = tc.kill();
+    }
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        let _ = Command::new("taskkill").args(["/IM", "playit.exe", "/F"]).creation_flags(0x08000000).status();
+        let _ = Command::new("taskkill").args(["/IM", "playitd.exe", "/F"]).creation_flags(0x08000000).status();
+    }
+    app.tunnel_rx = None;
+    app.cf_last_synced.clear();
     let port: String = app
         .selected()
         .and_then(|s| fs::read_to_string(Path::new(&s.folder).join("server.properties")).ok())
@@ -2685,6 +2816,8 @@ fn main() {
             open_url,
             open_playit_in_app,
             check_app_update,
+            download_app_update,
+            apply_app_update,
             fetch_remote_promo,
             fetch_live_versions,
             start_instant_tunnel,
