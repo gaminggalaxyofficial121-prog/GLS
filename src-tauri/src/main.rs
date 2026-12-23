@@ -871,7 +871,12 @@ fn get_state(state: State<SharedState>) -> UiState {
         selected: sel,
         running: is_running,
         running_indices: run_indices,
-        address: format!("GalaxyLocalServer:{port}"),
+        address: {
+            let has_gls_host = fs::read_to_string(r"C:\Windows\System32\drivers\etc\hosts")
+                .map(|t| t.lines().any(|l| !l.trim_start().starts_with('#') && l.split_whitespace().any(|w| w.eq_ignore_ascii_case("gls"))))
+                .unwrap_or(false);
+            if has_gls_host { format!("gls:{port}") } else { format!("localhost:{port}") }
+        },
         uptime,
         cpu_pct,
         mem_used_gb,
