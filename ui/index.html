@@ -227,6 +227,8 @@
           </div>
 
           <div class="control-right">
+            <button id="btn-active-ips" class="sound-pill" title="View Active IPs, Ports & Unbind">🌐 Active IPs</button>
+            <button id="btn-fix-ping" class="sound-pill" title="Optimize Ping, Chunks & Flush DNS">⚡ Fix Ping</button>
             <button id="btn-auto-restart" class="sound-pill" title="Auto-Restart on Crash">Auto-Restart: OFF</button>
             <div class="status-pill stopped" id="status-pill">
               <span class="status-dot"></span>
@@ -711,10 +713,11 @@
 
       <div style="border-top:1px solid var(--border-glass);padding-top:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
         <div>
-          <div style="font-size:12.5px;font-weight:700" id="aset-current-ver">GLS Version: v1.0.9</div>
+          <div style="font-size:12.5px;font-weight:700" id="aset-current-ver">GLS Version: v1.1.0</div>
           <div class="muted" id="aset-update-status" style="font-size:11.5px">Check GitHub Releases for new updates.</div>
         </div>
-        <div style="display:flex;gap:8px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" id="aset-fix-java" class="btn btn-glass btn-sm">Install Java 21+</button>
           <button type="button" id="aset-check-update" class="btn btn-glass btn-sm">Check for Updates</button>
           <button type="button" id="aset-dl-update" class="btn btn-primary btn-sm hidden">Update Now</button>
           <button type="button" id="aset-restart-update" class="btn btn-primary btn-sm hidden">Restart GLS Now</button>
@@ -744,6 +747,38 @@
           <button id="del-srv-listonly" class="btn btn-glass">Remove from List Only</button>
           <button id="del-srv-ok" class="btn btn-danger">OK — Permanent Delete</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Active IPs & Ports Manager -->
+  <div class="modal-backdrop hidden" id="active-ips-backdrop">
+    <div class="glass-card modal-card" style="width:560px;max-height:84vh;overflow-y:auto">
+      <div class="files-head">
+        <div><h2>Active IPs &amp; Ports</h2><p class="muted">Manage local port, public tunnel, custom IP, and ping optimization.</p></div>
+        <button id="aips-close" class="btn btn-glass btn-sm">✕</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="glass-card net-sub-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <div><div class="muted" style="font-size:11.5px">Local Join Address (0ms Ping for Host)</div><strong id="aips-local">localhost:25565</strong></div>
+          <button type="button" id="aips-copy-local" class="btn btn-glass btn-sm">Copy</button>
+        </div>
+        <div class="glass-card net-sub-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <div><div class="muted" style="font-size:11.5px">Public Tunnel IP (Pinggy / Playit)</div><strong id="aips-public">Not running</strong></div>
+          <div style="display:flex;gap:6px">
+            <button type="button" id="aips-copy-public" class="btn btn-glass btn-sm hidden">Copy</button>
+            <button type="button" id="aips-stop-tunnel" class="btn btn-danger btn-sm hidden">Stop Tunnel</button>
+          </div>
+        </div>
+        <div class="glass-card net-sub-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <div><div class="muted" style="font-size:11.5px">Locked Custom IP (Free .dpdns.org)</div><strong id="aips-custom">None</strong></div>
+          <button type="button" id="aips-unbind-custom" class="btn btn-danger btn-sm hidden">Unbind my IP</button>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--border-glass);padding-top:10px">
+          <span class="muted" style="font-size:12px">All Server Ports</span>
+          <button type="button" id="aips-fix-ping" class="btn btn-primary btn-sm">⚡ Fix Ping &amp; Flush DNS</button>
+        </div>
+        <div id="aips-ports-list" class="mod-results" style="max-height:180px"></div>
       </div>
     </div>
   </div>

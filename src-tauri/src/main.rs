@@ -426,6 +426,91 @@ struct PluginItem {
     size: u64,
 }
 
+#[derive(Serialize)]
+struct ServerPortInfo {
+    name: String,
+    kind: String,
+    port: u16,
+    running: bool,
+}
+
+#[tauri::command]
+fn get_all_ports(state: State<SharedState>) -> Vec<ServerPortInfo> {
+    let app = state.0.lock().unwrap();
+    app.config.servers.iter().enumerate().map(|(i, s)| ServerPortInfo {
+        name: s.name.clone(),
+        kind: s.kind.clone(),
+        port: read_server_port(&s.folder),
+        running: app.procs.contains_key(&i),
+    }).collect()
+}
+
+#[tauri::command]
+async fn install_java21() -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(|| -> Result<String, String> {
+        let client = reqwest::blocking::Client::builder()
+            .user_agent("GLS/1.0")
+            .timeout(Duration::from_secs(180))
+            .build()
+            .map_err(|e| e.to_string())?;
+        let url = "https://api.adoptium.net/v3/installer/latest/21/ga/windows/x64/jdk/hotspot/normal/eclipse";
+        let bytes = client
+            .get(url)
+            .send()
+            .and_then(|r| r.error_for_status())
+            .and_then(|r| r.bytes())
+            .map_err(|e| format!("Java 21 download failed: {e}"))?;
+        let msi = std::env::temp_dir().join("temurin21.msi");
+        fs::write(&msi, &bytes).map_err(|e| format!("Failed to save installer: {e}"))?;
+        #[cfg(target_os = "windows")]
+        {
+            let status = Command::new("msiexec")
+                .args(["/i", &msi.to_string_lossy(), "/passive"])
+                .status()
+                .map_err(|e| format!("msiexec failed: {e}"))?;
+            if status.success() {
+                return Ok("Java 21 (Adoptium Temurin) installed successfully!".into());
+            }
+            return Err("Java 21 installer was cancelled or failed.".into());
+        }
+        #[cfg(not(target_os = "windows"))]
+        Err("Only supported on Windows.".into())
+    }).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn fix_ping_lag(state: State<'_, SharedState>) -> Result<String, String> {
+    let folder = {
+        let app = state.0.lock().unwrap();
+        let Some(s) = app.selected() else { return Err("Select a server first.".into()); };
+        s.folder.clone()
+    };
+    tauri::async_runtime::spawn_blocking(move || -> Result<String, String> {
+        let prop_path = Path::new(&folder).join("server.properties");
+        let text = fs::read_to_string(&prop_path).unwrap_or_default();
+        let mut lines: Vec<String> = text.lines().map(|l| l.to_string()).collect();
+        for (k, v) in [
+            ("network-compression-threshold", "256"),
+            ("view-distance", "6"),
+            ("simulation-distance", "4"),
+        ] {
+            let prefix = format!("{k}=");
+            if let Some(line) = lines.iter_mut().find(|l| l.starts_with(&prefix)) {
+                *line = format!("{k}={v}");
+            } else {
+                lines.push(format!("{k}={v}"));
+            }
+        }
+        fs::write(&prop_path, lines.join("\n") + "\n").map_err(|e| e.to_string())?;
+        #[cfg(target_os = "windows")]
+        {
+            use std::os::windows::process::CommandExt;
+            let _ = Command::new("ipconfig").arg("/flushdns").creation_flags(0x08000000).status();
+        }
+        Ok("Ping & Lag optimized (compression=256, view=6, sim=4, DNS flushed)! Restart server to apply.".into())
+    }).await.map_err(|e| e.to_string())?
+}
+
 #[tauri::command]
 async fn download_app_update(url: String) -> Result<String, String> {
     let clean = url.trim().to_string();
@@ -2939,6 +3024,9 @@ fn main() {
             open_url,
             open_playit_in_app,
             check_app_update,
+            get_all_ports,
+            install_java21,
+            fix_ping_lag,
             download_app_update,
             apply_app_update,
             fetch_remote_promo,

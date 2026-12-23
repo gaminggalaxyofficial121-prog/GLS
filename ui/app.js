@@ -1584,6 +1584,43 @@ document.getElementById('aset-restart-update').onclick = async () => {
   stEl.textContent = 'Installing update & restarting GLS...';
   try { await invoke('apply_app_update'); } catch (e) { stEl.textContent = String(e); }
 };
+document.getElementById('aset-fix-java').onclick = async () => {
+  toast('Downloading & installing Java 21 (Adoptium Temurin)...');
+  try { toast(await invoke('install_java21')); } catch (e) { toast(String(e)); }
+};
+
+async function openActiveIpsModal() {
+  document.getElementById('aips-local').textContent = cachedState?.address || 'localhost:25565';
+  const pub = cachedState?.tunnel_address || (cachedState?.tunnel_running ? 'Connecting...' : 'Not running');
+  document.getElementById('aips-public').textContent = pub;
+  document.getElementById('aips-copy-public').classList.toggle('hidden', !cachedState?.tunnel_address);
+  document.getElementById('aips-stop-tunnel').classList.toggle('hidden', !cachedState?.tunnel_running);
+  const cp = cachedState?.custom_prefix ? `${cachedState.custom_prefix}.galaxylocalserver.dpdns.org` : 'None';
+  document.getElementById('aips-custom').textContent = cp;
+  document.getElementById('aips-unbind-custom').classList.toggle('hidden', !cachedState?.custom_prefix);
+  try {
+    const ports = await invoke('get_all_ports');
+    document.getElementById('aips-ports-list').innerHTML = ports.map((p) => `
+      <div class="mod-item">
+        <div><strong>${escHtml(p.name)}</strong> <span class="muted">(${escHtml(p.kind)})</span></div>
+        <div class="top-actions"><span class="${p.running ? 'installed-pill' : 'disabled-pill'}">${p.running ? 'Running' : 'Stopped'}</span><code>:${p.port}</code></div>
+      </div>
+    `).join('') || '<div class="muted">No servers yet.</div>';
+  } catch {}
+  document.getElementById('active-ips-backdrop').classList.remove('hidden');
+}
+document.getElementById('btn-active-ips').onclick = openActiveIpsModal;
+document.getElementById('aips-close').onclick = () => document.getElementById('active-ips-backdrop').classList.add('hidden');
+document.getElementById('aips-copy-local').onclick = () => { const a = document.getElementById('aips-local').textContent; navigator.clipboard?.writeText(a); toast(`Copied ${a}`); };
+document.getElementById('aips-copy-public').onclick = () => { const a = document.getElementById('aips-public').textContent; navigator.clipboard?.writeText(a); toast(`Copied ${a}`); };
+document.getElementById('aips-stop-tunnel').onclick = async () => { toast(await invoke('stop_tunnel')); await refreshState(); openActiveIpsModal(); };
+document.getElementById('aips-unbind-custom').onclick = async () => { try { toast(await invoke('unbind_custom_prefix')); await refreshState(); openActiveIpsModal(); } catch (e) { toast(String(e)); } };
+async function runFixPing() {
+  toast('Optimizing ping, chunks & flushing DNS...');
+  try { toast(await invoke('fix_ping_lag')); } catch (e) { toast(String(e)); }
+}
+document.getElementById('btn-fix-ping').onclick = runFixPing;
+document.getElementById('aips-fix-ping').onclick = runFixPing;
 
 // ── Startup Splash Screen (Clean Native Minimal) ─────────────────
 (function runSplash() {
